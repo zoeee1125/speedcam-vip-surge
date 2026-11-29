@@ -1,0 +1,16 @@
+#!name=神盾測速照相 VIP（去廣告）
+#!desc=改寫 App Store 收據驗證回應，讓神盾測速照相 (outpack) 永久判定為已訂閱「去廣告」。只動 itunes.apple.com/verifyReceipt 這一條回應。
+#!system=ios
+#!author=YG
+#!homepage=https://github.com/zoeee1125/speedcam-vip-surge
+#!category=神盾測速照相
+
+[Rule]
+# verifyReceipt 走 HTTP/2；QUIC 無法 MITM，先擋掉讓它回落 TCP
+AND,((PROTOCOL,QUIC),(DOMAIN-SUFFIX,itunes.apple.com)),REJECT
+
+[Script]
+SpeedCamVIP = type=http-response,pattern=^https?://(buy|sandbox)\.itunes\.apple\.com/verifyReceipt,requires-body=true,max-size=-1,script-path=https://raw.githubusercontent.com/zoeee1125/speedcam-vip-surge/main/speedcam-vip.js,timeout=30
+
+[MITM]
+hostname = %APPEND% buy.itunes.apple.com, sandbox.itunes.apple.com
