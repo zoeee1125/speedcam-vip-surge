@@ -45,7 +45,7 @@ app 自己伺服器上的端點（`ainvest.com.tw/OutpackWeb/*.php`、`:56888/Ou
 
 ## 腳本做了什麼
 
-`speedcam-vip.js` 只對 `(buy|sandbox).itunes.apple.com/verifyReceipt` 生效，回一份偽造的驗證成功回應：
+`speedcam-vip.js` 只對 `buy.itunes.apple.com/verifyReceipt` 生效，回一份偽造的驗證成功回應：
 
 ```json
 {
@@ -95,3 +95,20 @@ tools/test.js           離線測試：驗證偽造 JSON 的欄位/型別符合 
 node tools/test.js          # ALL PASS
 node tools/test.js --print  # 印出完整偽造 JSON
 ```
+
+---
+
+## 為什麼 `[MITM]` 不含 `sandbox.itunes.apple.com`
+
+App Store 版的神盾測速照相,主 binary 裡只有 `https://buy.itunes.apple.com/verifyReceipt` 這一條 URL(全 binary 掃 `sandbox` 字串 0 命中),它只會打 production 端點。
+
+`sandbox.itunes.apple.com` 原本是防禦性加進去的。實測發現它在 Surge 請求紀錄裡持續 `failed`,原因是 **iOS 系統自己的 StoreKit／itunesstored 背景連線**會去打沙盒端點,而那些連線有憑證 pinning,Surge 一攔就失敗。那些 failure 與本模組無關(神盾從來沒用過那個端點),但會讓日誌變髒,所以移除了。
+
+只有在改用 **TestFlight / Development 簽章的建置**時才需要把它加回來:
+
+```
+[MITM]
+hostname = %APPEND% buy.itunes.apple.com, sandbox.itunes.apple.com
+```
+
+並把 `[Script]` 的 pattern 改回 `^https?://(buy|sandbox)\.itunes\.apple\.com/verifyReceipt`。
